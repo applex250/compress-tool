@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>速压 · 视频 / 图片 / 音频在线压缩</title>
+<meta name="description" content="浏览器本地压缩视频、图片、音频，文件不上传，隐私安全。基于 mediabunny 与 browser-image-compression。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237ed957'/%3E%3Cstop offset='1' stop-color='%2334d399'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M17 5 8 18h6l-1 9 9-13h-6z' fill='%230c3b26'/%3E%3C/svg%3E">
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo"></div>
+      <div>
+        <b>速压 · 本地媒体压缩</b>
+        <small>FAST&nbsp;LOCAL&nbsp;COMPRESS</small>
+      </div>
+    </div>
+    <div class="pill" title="所有处理都在你的浏览器内完成"><span class="dot"></span>本地压缩 · 文件不上传</div>
+  </header>
+
+  <main>
+    <div class="hero-card">
+      <h1>视频 · 图片 · 音频<br>一键压缩</h1>
+      <p class="sub">全部在你的浏览器本地完成——不上传、无服务器、无限次免费。压缩引擎来自成熟开源库 mediabunny 与 browser-image-compression。</p>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="压缩类型">
+      <button class="tab" id="tab-video" role="tab" aria-selected="true" aria-controls="panel-video" data-panel="video">🎬 视频压缩</button>
+      <button class="tab" id="tab-image" role="tab" aria-selected="false" aria-controls="panel-image" data-panel="image">🖼️ 图片压缩</button>
+      <button class="tab" id="tab-audio" role="tab" aria-selected="false" aria-controls="panel-audio" data-panel="audio">🎵 音频压缩</button>
+    </nav>
+
+    <!-- ============ 视频面板 ============ -->
+    <section class="panel" id="panel-video" role="tabpanel" aria-labelledby="tab-video">
+      <div class="settings glass">
+        <div class="set-row">
+          <label>画质
+            <select id="v-quality">
+              <option value="high">高保真（体积较大）</option>
+              <option value="medium" selected>均衡（推荐）</option>
+              <option value="low">小体积</option>
+              <option value="very-low">极限（画质损失明显）</option>
+            </select>
+          </label>
+          <label>分辨率上限
+            <select id="v-res">
+              <option value="0" selected>保持原样</option>
+              <option value="1080">1080p</option>
+              <option value="720">720p</option>
+              <option value="480">480p</option>
+            </select>
+          </label>
+          <label>输出格式
+            <select id="v-format">
+              <option value="mp4" selected>MP4（兼容最好）</option>
+              <option value="webm">WebM（体积更小）</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="v-noaudio"> 移除音频</label>
+        </div>
+        <p class="hint" id="v-hint">默认音频直接复制（零音质损失），视频按所选画质重编码。WebM 使用 VP9，同画质下通常比 MP4 更小，但编码耗时更长。</p>
+      </div>
+
+      <div class="dropzone glass" id="v-drop" tabindex="0" role="button" aria-label="选择或拖入视频文件">
+        <input type="file" id="v-input" multiple accept="video/*,.mp4,.mov,.mkv,.webm,.avi,.m4v,.ts" hidden>
+        <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 -5 5m5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        <b>拖入视频，或点击选择</b>
+        <span>支持 MP4 / MOV / MKV / WebM / AVI 等常见格式，可多选</span>
+      </div>
+
+      <div class="toolbar">
+        <button class="btn primary" id="v-start" disabled>开始压缩</button>
+        <button class="btn" id="v-zip" disabled>打包下载 ZIP</button>
+        <button class="btn ghost" id="v-clear" disabled>清空列表</button>
+        <span class="summary" id="v-summary"></span>
+      </div>
+      <ul class="file-list" id="v-list"></ul>
+    </section>
+
+    <!-- ============ 图片面板 ============ -->
+    <section class="panel hidden" id="panel-image" role="tabpanel" aria-labelledby="tab-image">
+      <div class="settings glass">
+        <div class="set-row">
+          <label>输出格式
+            <select id="i-format">
+              <option value="auto" selected>智能（WebP 优先）</option>
+              <option value="image/jpeg">JPEG</option>
+              <option value="keep">保持原格式</option>
+            </select>
+          </label>
+          <label>质量 <output id="i-quality-val">80</output>%
+            <input type="range" id="i-quality" min="10" max="100" value="80" step="1">
+          </label>
+          <label>目标体积
+            <select id="i-target-mode">
+              <option value="0" selected>不限</option>
+              <option value="1">压到指定大小以内</option>
+            </select>
+          </label>
+          <label class="inline-num"><span id="i-mb-label" class="dim">≤</span>
+            <input type="number" id="i-target-mb" min="0.01" step="0.1" value="1" disabled> MB
+          </label>
+          <label>最大边长
+            <select id="i-maxdim">
+              <option value="0" selected>原图</option>
+              <option value="4096">4096px</option>
+              <option value="2560">2560px</option>
+              <option value="1920">1920px</option>
+              <option value="1080">1080px</option>
+            </select>
+          </label>
+        </div>
+        <p class="hint">「目标体积」开启后自动搜索合适的质量参数压到指定 MB 以内；PNG 截图会被转为更高效的有损格式。</p>
+      </div>
+
+      <div class="dropzone glass" id="i-drop" tabindex="0" role="button" aria-label="选择或拖入图片文件">
+        <input type="file" id="i-input" multiple accept="image/*,.jpg,.jpeg,.png,.webp,.bmp" hidden>
+        <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 -5 5m5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        <b>拖入图片，或点击选择</b>
+        <span>支持 JPG / PNG / WebP / BMP，可批量</span>
+      </div>
+
+      <div class="toolbar">
+        <button class="btn primary" id="i-start" disabled>开始压缩</button>
+        <button class="btn" id="i-zip" disabled>打包下载 ZIP</button>
+        <button class="btn ghost" id="i-clear" disabled>清空列表</button>
+        <span class="summary" id="i-summary"></span>
+      </div>
+      <ul class="file-list" id="i-list"></ul>
+    </section>
+
+    <!-- ============ 音频面板 ============ -->
+    <section class="panel hidden" id="panel-audio" role="tabpanel" aria-labelledby="tab-audio">
+      <div class="settings glass">
+        <div class="set-row">
+          <label>输出格式
+            <select id="a-format">
+              <option value="mp3" selected>MP3（通用）</option>
+            </select>
+          </label>
+          <label>码率
+            <select id="a-bitrate">
+              <option value="96">96 kbps（语音）</option>
+              <option value="128" selected>128 kbps（推荐）</option>
+              <option value="192">192 kbps（高音质）</option>
+              <option value="320">320 kbps（最高）</option>
+            </select>
+          </label>
+        </div>
+        <p class="hint">MP3 为有损格式：从无损源（WAV/FLAC）转 320kbps 几乎听不出差异；已是 MP3 的文件再次压缩会累积损耗，建议只在需要明显减小时使用。</p>
+      </div>
+
+      <div class="dropzone glass" id="a-drop" tabindex="0" role="button" aria-label="选择或拖入音频文件">
+        <input type="file" id="a-input" multiple accept="audio/*,.mp3,.wav,.flac,.m4a,.aac,.ogg,.opus,.wma" hidden>
+        <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 -5 5m5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        <b>拖入音频，或点击选择</b>
+        <span>支持 WAV / FLAC / M4A / MP3 / OGG 等常见格式</span>
+      </div>
+
+      <div class="toolbar">
+        <button class="btn primary" id="a-start" disabled>开始压缩</button>
+        <button class="btn" id="a-zip" disabled>打包下载 ZIP</button>
+        <button class="btn ghost" id="a-clear" disabled>清空列表</button>
+        <span class="summary" id="a-summary"></span>
+      </div>
+      <ul class="file-list" id="a-list"></ul>
+    </section>
+
+    <footer>引擎：mediabunny（WebCodecs 硬件加速）· browser-image-compression · JSZip —— 全部在本地运行</footer>
+  </main>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
